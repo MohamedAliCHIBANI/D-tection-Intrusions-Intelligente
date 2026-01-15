@@ -1,0 +1,143 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{siunitx}
+\usepackage{hyperref}
+\usepackage{enumitem}
+\usepackage{float}
+
+\geometry{margin=2.5cm}
+\sisetup{
+    round-mode=places,
+    round-precision=4,
+    table-number-alignment=center
+}
+
+\title{Détection d'Intrusions Intelligente (IDS) \\ \large Projet Cybersecurity}
+\author{Chibani Mohamed Ali et Thameur Samia}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Ce rapport présente la mise en place d'un IDS basé sur le machine learning appliqué à un trafic réseau multi-attaques (type CICIDS2017). Un pipeline de préparation, d'entraînement et d'évaluation multi-modèles a été implémenté. Sont évalués : Random Forest, Régression Logistique, SVM linéaire, MLP, HistGradientBoosting, IsolationForest (anomalie). Les métriques harmonisées (accuracy, F1, ROC AUC, AP) et les courbes ROC/PR sont produites pour comparer les modèles.
+\end{abstract}
+
+\section{Contexte et objectifs}
+Les organisations subissent un volume croissant d'attaques (scans, phishing, malware, mouvements latéraux). Les contrôles traditionnels détectent mal les attaques sophistiquées. Objectif : développer un IDS intelligent, entraîné sur un dataset réseau réel, comparer plusieurs modèles (supervisés, non supervisés, hybrides) et fournir des artefacts réutilisables (modèles, métriques, courbes).
+
+\section{Données et préparation}
+Source : sous-ensembles CICIDS2017 (parquet) couvrant Benign, DoS, DDoS, PortScan, BruteForce, Botnet, Infiltration, WebAttack. Prétraitement : concaténation, nettoyage (inf, NaN), cible binaire Label (0/1), sélection des colonnes numériques, StandardScaler, split stratifié 70/30. Déséquilibre : \textasciitilde80\,\% attaques / 20\,\% bénin.
+
+\section{Pipeline expérimental (implémenté)}
+\begin{itemize}[nosep]
+    \item Ingestion/clean (train\_utils.py), scaling, split.
+    \item Scripts : train\_rf.py, train\_logreg.py, train\_svm\_linear.py, train\_mlp.py, train\_hgb.py (boosting), train\_isolation\_forest.py (anomalie).
+    \item Évaluation harmonisée : accuracy, F1, ROC AUC, AP, matrice de confusion, temps d'entraînement.
+    \item Artefacts : model\_{nom}.joblib, scaler\_{nom}.joblib, metrics\_{nom}.json, roc\_curve\_{nom}.png, pr\_curve\_{nom}.png.
+\end{itemize}
+
+\section{Résultats par modèle}
+
+\subsection{Random Forest}
+Métriques : Accuracy 0.8503, F1 0.9142, ROC AUC 0.8264, AP 0.9506, temps 173.45 s.\\
+Matrice : TN=37137, FP=100512, FN=3375, TP=553119.\\
+Lecture : rappel attaque $\approx$0.994, précision attaque $\approx$0.846; faux positifs bénins élevés (rappel bénin $\approx$0.27).\\
+Figures : roc\_curve\_randomforest.png, pr\_curve\_randomforest.png.
+
+\subsection{Régression Logistique (balanced)}
+Métriques : Accuracy 0.4349, F1 0.4858, ROC AUC 0.6343, AP 0.8843, temps 69.42 s.\\
+Matrice : TN=116596, FP=21053, FN=371179, TP=185315.\\
+Lecture : précision attaque $\approx$0.898, rappel attaque $\approx$0.333 $\rightarrow$ beaucoup d'attaques manquées.\\
+Figures : roc\_curve\_logisticregression.png, pr\_curve\_logisticregression.png.
+
+\subsection{Linear SVM (LinearSVC, balanced)}
+Métriques : Accuracy 0.4356, F1 0.4876, ROC AUC 0.6341, AP 0.8840, temps 252.05 s.\\
+Matrice : TN=116020, FP=21629, FN=370116, TP=186378.\\
+Lecture : proche de la régression logistique, rappel bas, plus lent.\\
+Figures : roc\_curve\_linearsvc.png, pr\_curve\_linearsvc.png.
+
+\subsection{MLPClassifier}
+Métriques : Accuracy 0.5269, F1 0.6059, ROC AUC 0.7137, AP 0.9135, temps 279.42 s.\\
+Matrice : TN=113276, FP=24373, FN=304057, TP=252437.\\
+Lecture : précision attaque $\approx$0.91, rappel attaque $\approx$0.45; moins de FP que RF mais plus de FN.\\
+Figures : roc\_curve\_mlpclassifier.png, pr\_curve\_mlpclassifier.png.
+
+\subsection{HistGradientBoosting}
+Métriques : Accuracy 0.6507, F1 0.7377, ROC AUC 0.8093, AP 0.9457, temps 52.86 s.\\
+Matrice : TN=110597, FP=27052, FN=215433, TP=341061.\\
+Lecture : rappel attaque $\approx$0.613, précision attaque $\approx$0.927; moins de FP bénins que RF, mais rappel nettement inférieur à RF.\\
+Figures : roc\_curve\_histgradientboosting.png, pr\_curve\_histgradientboosting.png.
+
+\subsection{IsolationForest (anomalie)}
+Métriques : Accuracy 0.3462, F1 0.3348, ROC AUC 0.5587, AP 0.8494, temps 1.33 s.\\
+Matrice : TN=126065, FP=11584, FN=442266, TP=114228.\\
+Lecture : beaucoup de FN; utile surtout comme détecteur zero-day complémentaire, pas suffisant seul.\\
+Figures : roc\_curve\_isolationforest.png, pr\_curve\_isolationforest.png.
+
+\subsection{XGBoost}
+Métriques : Accuracy 0.6888, F1 0.7743, ROC AUC 0.8271, AP 0.9511, temps 43.46 s.\\
+Matrice : TN=107721, FP=29928, FN=186064, TP=370430.\\
+Lecture : précision attaque $\approx$0.925, rappel attaque $\approx$0.666 ; moins de faux positifs bénins que RF, mais rappel attaque inférieur à RF.\\
+Figures : roc\_curve\_xgboost.png, pr\_curve\_xgboost.png.
+
+\section{Comparaison synthétique (test 30\,\%)}
+\begin{table}[H]
+\centering
+\begin{tabular}{l S S S S S}
+\toprule
+Modèle & {Accuracy} & {F1} & {ROC AUC} & {AP} & {Temps (s)} \\
+\midrule
+Random Forest & 0.8503 & 0.9142 & 0.8264 & 0.9506 & 173.45 \\
+Logistic Regression & 0.4349 & 0.4858 & 0.6343 & 0.8843 & 69.42 \\
+LinearSVC & 0.4356 & 0.4876 & 0.6341 & 0.8840 & 252.05 \\
+MLPClassifier & 0.5269 & 0.6059 & 0.7137 & 0.9135 & 279.42 \\
+HistGradientBoosting & 0.6507 & 0.7377 & 0.8093 & 0.9457 & 52.86 \\
+IsolationForest (anomalie) & 0.3462 & 0.3348 & 0.5587 & 0.8494 & 1.33 \\
+XGBoost & 0.6888 & 0.7743 & 0.8271 & 0.9511 & 43.46 \\
+\bottomrule
+\end{tabular}
+\caption{Comparaison des modèles (test 30\,\%).}
+\end{table}
+
+\section{Figures (sélection)}
+\begin{figure}[H]\centering\includegraphics[width=0.6\textwidth]{roc_curve_randomforest.png}\caption{ROC - RandomForest}\end{figure}
+\begin{figure}[H]\centering\includegraphics[width=0.6\textwidth]{pr_curve_randomforest.png}\caption{PR - RandomForest}\end{figure}
+\begin{figure}[H]\centering\includegraphics[width=0.6\textwidth]{roc_curve_logisticregression.png}\caption{ROC - LogisticRegression}\end{figure}
+\begin{figure}[H]\centering\includegraphics[width=0.6\textwidth]{pr_curve_logisticregression.png}\caption{PR - LogisticRegression}\end{figure}
+\begin{figure}[H]\centering\includegraphics[width=0.6\textwidth]{roc_curve_linearsvc.png}\caption{ROC - LinearSVC}\end{figure}
+\begin{figure}[H]\centering\includegraphics[width=0.6\textwidth]{pr_curve_linearsvc.png}\caption{PR - LinearSVC}\end{figure}
+\begin{figure}[H]\centering\includegraphics[width=0.6\textwidth]{roc_curve_mlpclassifier.png}\caption{ROC - MLPClassifier}\end{figure}
+\begin{figure}[H]\centering\includegraphics[width=0.6\textwidth]{pr_curve_mlpclassifier.png}\caption{PR - MLPClassifier}\end{figure}
+\begin{figure}[H]\centering\includegraphics[width=0.6\textwidth]{roc_curve_histgradientboosting.png}\caption{ROC - HistGradientBoosting}\end{figure}
+\begin{figure}[H]\centering\includegraphics[width=0.6\textwidth]{pr_curve_histgradientboosting.png}\caption{PR - HistGradientBoosting}\end{figure}
+\begin{figure}[H]\centering\includegraphics[width=0.6\textwidth]{roc_curve_isolationforest.png}\caption{ROC - IsolationForest}\end{figure}
+\begin{figure}[H]\centering\includegraphics[width=0.6\textwidth]{pr_curve_isolationforest.png}\caption{PR - IsolationForest}\end{figure}
+
+\begin{figure}[H]\centering\includegraphics[width=0.6\textwidth]{roc_curve_xgboost.png}\caption{ROC - XGBoost}\end{figure}
+\begin{figure}[H]\centering\includegraphics[width=0.6\textwidth]{pr_curve_xgboost.png}\caption{PR - XGBoost}\end{figure}
+
+\section{Pistes d'amélioration}
+\begin{itemize}[nosep]
+    \item Réduire les faux positifs bénins du Random Forest : ajustement des seuils (threshold calibration), pondération des classes (\texttt{class\_weight}), ou réduction de la complexité (max\_depth).
+    \item Optimisation du Boosting : XGBoost a montré de bons résultats; une recherche d'hyperparamètres plus poussée (GridSearch) pourrait améliorer le compromis rappel/précision.
+    \item Détection d'anomalies avancée : IsolationForest sert de complément pour les attaques inconnues (Zero-Day), mais pourrait être couplé à des Autoencoders pour une meilleure robustesse.
+    \item MLOps : Mise en place d'un monitoring pour détecter la dérive des données (Data Drift) en production.
+\end{itemize}
+
+\section{Implemémentation et Code Source}
+\begin{itemize}[nosep]
+    \item \textbf{Application Web (Streamlit)} : Une interface interactive a été développée pour permettre aux utilisateurs de tester les modèles en temps réel. Elle integre le chargement de fichiers, la visualisation des scores et le téléchargement des rapports d'alertes.
+    \item \textbf{Dépôt GitHub} : L'intégralité du code source (scripts d'entraînement, application Streamlit, utilitaires) est disponible sur le dépôt suivant : \url{https://github.com/MohamedAliCHIBANI/D-tection-Intrusions-Intelligente.git}
+\end{itemize}
+
+\section{Conclusion}
+Le Random Forest reste le modèle le plus performant en termes de rappel des attaques, bien qu'il nécessite une calibration pour limiter les faux positifs. L'ajout de techniques de boosting (XGBoost) offre une alternative intéressante. L'implémentation de l'application Streamlit permet de rendre ces modèles exploitables par des analystes sécurité, validant ainsi l'approche pratique du projet. Les perspectives incluent l'optimisation fine des seuils et l'intégration de mécanismes de réentraînement continu.
+
+\end{document}
