@@ -6,6 +6,7 @@ from train_utils import load_data, evaluate_model
 def main():
     X_train, X_test, y_train, y_test, scaler, class_counts = load_data()
 
+    # Baseline RandomForest tuned for speed/accuracy trade-off.
     rf_model = RandomForestClassifier(
         n_estimators=100,
         max_depth=20,

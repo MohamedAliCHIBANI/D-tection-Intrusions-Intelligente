@@ -7,7 +7,7 @@ Le projet inclut des scripts d'entraînement pour divers modèles et une interfa
 ## Structure du Projet
 
 *   **Données** : Fichiers `.parquet` contenant les datasets (Benign, DoS, DDoS, etc.) issus de [CICIDS2017](https://www.kaggle.com/datasets/cicdataset/cicids2017).
-*   **Scripts d'Entraînement** : `train_*.py` (ex: `train_randomforest.py`, `train_xgboost.py`) pour entraîner les différents algorithmes.
+*   **Scripts d'Entraînement** : `train_*.py` (ex: `train_rf.py`, `train_xgboost.py`) pour entraîner les différents algorithmes.
 *   **Utilitaires** : `train_utils.py` contient les fonctions partagées pour le chargement des données et l'évaluation des modèles.
 *   **Interface Web** : `streamlit_app.py` lance l'application de démonstration.
 *   **Modèles Entraînés** : Fichiers `.joblib` sauvegardant les modèles et scalers.

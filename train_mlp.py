@@ -10,6 +10,7 @@ def main():
     # Poids d'échantillons pour atténuer le déséquilibre.
     sample_weight = compute_sample_weight(class_weight="balanced", y=y_train)
 
+    # Deux couches cachées pour garder le modèle léger mais expressif.
     mlp_model = MLPClassifier(
         hidden_layer_sizes=(128, 64),
         activation="relu",

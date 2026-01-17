@@ -7,6 +7,7 @@ from train_utils import load_data, evaluate_anomaly_model
 def main():
     X_train, X_test, y_train, y_test, scaler, class_counts = load_data()
 
+    # Anomaly detector is trained uniquement sur le trafic bénin.
     benign_mask = (y_train == 0)
     X_train_benign = X_train[benign_mask]
 

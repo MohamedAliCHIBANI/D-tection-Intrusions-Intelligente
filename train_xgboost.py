@@ -7,8 +7,10 @@ from train_utils import load_data, evaluate_model
 def main():
     X_train, X_test, y_train, y_test, scaler, class_counts = load_data()
 
+    # Rebalance training with per-sample weights.
     sample_weight = compute_sample_weight(class_weight="balanced", y=y_train)
 
+    # Conservative tree depth to limit overfitting on high-dimensional features.
     xgb_model = XGBClassifier(
         n_estimators=300,
         learning_rate=0.1,

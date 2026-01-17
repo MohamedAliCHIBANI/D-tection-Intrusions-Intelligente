@@ -27,6 +27,7 @@ logging.basicConfig(
 )
 
 FILES = {
+    # Mapping des fichiers parquet vers leurs étiquettes d'attaque.
     "Benign-Monday-no-metadata.parquet": "BENIGN",
     "DoS-Wednesday-no-metadata.parquet": "DoS",
     "DDoS-Friday-no-metadata.parquet": "DDoS",
